@@ -49,6 +49,20 @@ GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui" -o stub.exe ./cmd/se
 go run ./cmd/pack -stub stub.exe -dir path/to/app -name Recall -version 1.0.2 -exe Recall.exe -icon icon.png -out Recall-Setup-1.0.2.exe
 ```
 
+## Signing
+
+Windows warns about unsigned programs ("Windows protected your PC", "Unknown publisher"). The `sign` action signs installers with [SignPath](https://signpath.io). It only runs once you have set up a SignPath project:
+
+```yaml
+- uses: SantaNarko/nova-setup/sign@main
+  if: vars.SIGNPATH_ORGANIZATION_ID != ''
+  with:
+    files: dist/*.exe
+    api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+    organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+    project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+```
+
 ## How it works
 
 An installer is the setup program, followed by the app's files as a zip, then the settings (name, colours, icon) and a small footer. A code signature added later (Authenticode) goes after all of that, and the installer still finds its files. Signing covers the app files too, so nobody can change them without breaking the signature.

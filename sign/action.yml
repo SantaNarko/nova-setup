@@ -1,0 +1,49 @@
+name: Nova Setup – sign with SignPath
+description: Sends Windows files to SignPath for an Authenticode signature and puts the signed files back in place.
+inputs:
+  files:               { description: "Files to sign (a pattern, e.g. dist/*.exe). All must be in one folder.", required: true }
+  api-token:           { description: "SignPath API token (secret)", required: true }
+  organization-id:     { description: "SignPath organization id", required: true }
+  project-slug:        { description: "SignPath project slug", required: true }
+  signing-policy-slug: { description: "SignPath signing policy slug", required: false, default: "release-signing" }
+  artifact-configuration-slug: { description: "SignPath artifact configuration (empty = the project's default)", required: false, default: "" }
+runs:
+  using: composite
+  steps:
+    - name: Collect the files
+      id: collect
+      shell: bash
+      run: |
+        set -e
+        mkdir -p "$RUNNER_TEMP/to-sign"
+        dir=""
+        for f in ${{ inputs.files }}; do
+          case "$f" in *[Uu]ninstall*) continue;; esac
+          cp "$f" "$RUNNER_TEMP/to-sign/"; dir="$(dirname "$f")"
+        done
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        ls -la "$RUNNER_TEMP/to-sign"
+    - name: Upload the files for SignPath
+      id: up
+      uses: actions/upload-artifact@v4
+      with:
+        name: to-sign-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
+        path: ${{ runner.temp }}/to-sign/*
+        retention-days: 1
+    - name: Sign
+      uses: signpath/github-action-submit-signing-request@v1
+      with:
+        api-token: ${{ inputs.api-token }}
+        organization-id: ${{ inputs.organization-id }}
+        project-slug: ${{ inputs.project-slug }}
+        signing-policy-slug: ${{ inputs.signing-policy-slug }}
+        artifact-configuration-slug: ${{ inputs.artifact-configuration-slug }}
+        github-artifact-id: ${{ steps.up.outputs.artifact-id }}
+        wait-for-completion: true
+        output-artifact-directory: ${{ runner.temp }}/signed
+    - name: Put the signed files back
+      shell: bash
+      run: |
+        set -e
+        cp -f "$RUNNER_TEMP"/signed/* "${{ steps.collect.outputs.dir }}/"
+        ls -la "${{ steps.collect.outputs.dir }}"
