@@ -56,7 +56,7 @@ func defaultDir(cfg kit.Config) string {
 		}
 	}
 	for _, o := range oldInstalls(cfg) {
-		if o.dir != "" {
+		if o.dir != "" && !o.machine {
 			return o.dir
 		}
 	}
@@ -65,50 +65,65 @@ func defaultDir(cfg kit.Config) string {
 
 type oldInstall struct {
 	key, name, dir, quiet, uninst string
+	machine                       bool // installed for all users (Program Files): removing needs administrator rights
 }
 
-// oldInstalls finds installs of this app made by the old installers (NSIS / Inno Setup), for this user
+// oldInstalls finds installs of this app made by the old installers (NSIS / Inno Setup):
+// for this user, and for all users of the computer
 func oldInstalls(cfg kit.Config) []oldInstall {
 	names := append([]string{cfg.Name}, cfg.OldNames...)
-	k, err := registry.OpenKey(registry.CURRENT_USER, uninstallKey, registry.ENUMERATE_SUB_KEYS)
-	if err != nil {
-		return nil
-	}
-	defer k.Close()
-	subs, _ := k.ReadSubKeyNames(-1)
 	var out []oldInstall
-	for _, s := range subs {
-		if s == cfg.ID {
-			continue
-		}
-		sk, err := registry.OpenKey(k, s, registry.QUERY_VALUE)
+	seen := map[string]bool{}
+	roots := []struct {
+		root    registry.Key
+		access  uint32
+		machine bool
+	}{
+		{registry.CURRENT_USER, 0, false},
+		{registry.LOCAL_MACHINE, registry.WOW64_64KEY, true},
+		{registry.LOCAL_MACHINE, registry.WOW64_32KEY, true},
+	}
+	for _, r := range roots {
+		k, err := registry.OpenKey(r.root, uninstallKey, registry.ENUMERATE_SUB_KEYS|r.access)
 		if err != nil {
 			continue
 		}
-		dn, _, _ := sk.GetStringValue("DisplayName")
-		match := false
-		for _, n := range names {
-			if dn == n || strings.HasPrefix(dn, n+" ") || strings.HasPrefix(dn, n+"_") {
-				match = true
+		subs, _ := k.ReadSubKeyNames(-1)
+		for _, s := range subs {
+			if s == cfg.ID || seen[fmt.Sprint(r.machine)+s] {
+				continue
 			}
-		}
-		if match {
-			o := oldInstall{key: s, name: dn}
-			o.dir, _, _ = sk.GetStringValue("InstallLocation")
-			o.quiet, _, _ = sk.GetStringValue("QuietUninstallString")
-			o.uninst, _, _ = sk.GetStringValue("UninstallString")
-			if o.dir == "" && o.uninst != "" { // Inno Setup: the uninstaller lives in the app folder
-				o.dir = filepath.Dir(strings.Trim(strings.Fields(o.uninst + " ")[0], `"`))
+			sk, err := registry.OpenKey(k, s, registry.QUERY_VALUE|r.access)
+			if err != nil {
+				continue
 			}
-			out = append(out, o)
+			dn, _, _ := sk.GetStringValue("DisplayName")
+			match := false
+			for _, n := range names {
+				if dn == n || strings.HasPrefix(dn, n+" ") || strings.HasPrefix(dn, n+"_") {
+					match = true
+				}
+			}
+			if match {
+				seen[fmt.Sprint(r.machine)+s] = true
+				o := oldInstall{key: s, name: dn, machine: r.machine}
+				o.dir, _, _ = sk.GetStringValue("InstallLocation")
+				o.quiet, _, _ = sk.GetStringValue("QuietUninstallString")
+				o.uninst, _, _ = sk.GetStringValue("UninstallString")
+				if o.dir == "" && o.uninst != "" { // Inno Setup: the uninstaller lives in the app folder
+					o.dir = filepath.Dir(strings.Trim(strings.Fields(o.uninst + " ")[0], `"`))
+				}
+				out = append(out, o)
+			}
+			sk.Close()
 		}
-		sk.Close()
+		k.Close()
 	}
 	return out
 }
 
-// removeOld runs the old installer's own uninstaller quietly (it keeps the user's settings)
-func removeOld(o oldInstall) {
+// quietLine is the command that removes an old install without questions
+func (o oldInstall) quietLine() string {
 	line := o.quiet
 	if line == "" && o.uninst != "" {
 		line = o.uninst
@@ -118,11 +133,72 @@ func removeOld(o oldInstall) {
 			line += " /S"
 		}
 	}
+	return line
+}
+
+// removeOld runs the old installer's own uninstaller quietly (it keeps the user's settings)
+func removeOld(o oldInstall) {
+	line := o.quietLine()
+	if o.machine {
+		// Windows asks once for permission; if the user says no, the old copy just stays
+		if line != "" {
+			exe, args := splitCmd(line)
+			_ = runElevated(exe, args, 2*time.Minute)
+			time.Sleep(time.Second)
+		}
+		return
+	}
 	if line != "" {
 		_ = runLine(line, 2*time.Minute)
 		time.Sleep(time.Second)
 	}
 	_ = registry.DeleteKey(registry.CURRENT_USER, uninstallKey+`\`+o.key)
+}
+
+// splitCmd splits `"C:\x\unins000.exe" /VERYSILENT` into the program and its arguments
+func splitCmd(line string) (string, string) {
+	line = strings.TrimSpace(line)
+	if strings.HasPrefix(line, `"`) {
+		if i := strings.Index(line[1:], `"`); i >= 0 {
+			return line[1 : i+1], strings.TrimSpace(line[i+2:])
+		}
+	}
+	if i := strings.Index(strings.ToLower(line), ".exe"); i >= 0 {
+		return line[:i+4], strings.TrimSpace(line[i+4:])
+	}
+	return line, ""
+}
+
+type shellExecuteInfo struct {
+	cbSize       uint32
+	fMask        uint32
+	hwnd         uintptr
+	lpVerb       *uint16
+	lpFile       *uint16
+	lpParameters *uint16
+	lpDirectory  *uint16
+	nShow        int32
+	hInstApp     uintptr
+	lpIDList     uintptr
+	lpClass      *uint16
+	hkeyClass    uintptr
+	dwHotKey     uint32
+	hIcon        uintptr
+	hProcess     windows.Handle
+}
+
+// runElevated starts a program as administrator (Windows shows its permission box) and waits for it
+func runElevated(exe, args string, timeout time.Duration) error {
+	info := shellExecuteInfo{fMask: 0x40 /* NOCLOSEPROCESS */, lpVerb: u16("runas"), lpFile: u16(exe), lpParameters: u16(args), nShow: 0}
+	info.cbSize = uint32(unsafe.Sizeof(info))
+	if r, _, err := pShellExecuteExW.Call(uintptr(unsafe.Pointer(&info))); r == 0 {
+		return err
+	}
+	if info.hProcess != 0 {
+		defer windows.CloseHandle(info.hProcess)
+		_, _ = windows.WaitForSingleObject(info.hProcess, uint32(timeout/time.Millisecond))
+	}
+	return nil
 }
 
 // closeApp stops the app if it is running from the install folder

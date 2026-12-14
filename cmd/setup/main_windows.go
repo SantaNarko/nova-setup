@@ -3,7 +3,7 @@
 // administrator rights, adds Start menu and desktop shortcuts, appears in Windows "Installed apps"
 // with an uninstaller, and replaces earlier installs made with the old installers.
 //
-// Command line:  /S  quiet install (no window)    /D=<folder>  install folder
+// Command line:  /S (or /VERYSILENT)  quiet install (no window)    /D=<folder>  install folder
 //                --uninstall [/S]   remove the app (this is what "Uninstall <App>.exe" runs)
 package main
 
@@ -62,6 +62,7 @@ var (
 	pShellExecuteW        = shell32.NewProc("ShellExecuteW")
 	pSHBrowseForFolderW   = shell32.NewProc("SHBrowseForFolderW")
 	pSHChangeNotify       = shell32.NewProc("SHChangeNotify")
+	pShellExecuteExW      = shell32.NewProc("ShellExecuteExW")
 	pSHGetPathFromIDListW = shell32.NewProc("SHGetPathFromIDListW")
 	pCoTaskMemFree        = ole32.NewProc("CoTaskMemFree")
 	pDwmSetWindowAttr     = dwmapi.NewProc("DwmSetWindowAttribute")
@@ -145,7 +146,7 @@ func main() {
 	for _, a := range os.Args[1:] {
 		la := strings.ToLower(a)
 		switch {
-		case la == "/s" || la == "--silent" || la == "-s":
+		case la == "/s" || la == "--silent" || la == "-s" || la == "/verysilent" || la == "/silent":
 			silent = true
 		case la == "--uninstall":
 			mode = "uninstall"
