@@ -1,0 +1,57 @@
+# Builds Nova Setup on Windows, installs a small demo app quietly, checks everything is in place,
+# then removes it again.
+name: Test
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - name: Unit tests
+        shell: bash
+        run: go test ./kit/
+      - name: Make a demo app
+        shell: bash
+        run: |
+          mkdir -p demoapp/resources
+          (cd testdata/demo && go mod init demo >/dev/null 2>&1; GOOS=windows go build -o ../../demoapp/DemoApp.exe .)
+          echo "hello" > demoapp/resources/data.txt
+      - name: Pack with the action
+        uses: ./
+        with:
+          name: Demo App
+          version: v1.2.3
+          dir: demoapp
+          exe: DemoApp.exe
+          out: DemoApp-Setup-1.2.3.exe
+          icon: testdata/icon.png
+          id: com.santanarko.demoapp
+          data: "%APPDATA%\\Demo App"
+      - name: Install quietly, check, remove
+        shell: pwsh
+        run: |
+          $p = Start-Process .\DemoApp-Setup-1.2.3.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "install exit $($p.ExitCode)" }
+          $dir = "$env:LOCALAPPDATA\Programs\Demo App"
+          foreach ($f in 'DemoApp.exe','resources\data.txt','Uninstall Demo App.exe','.novasetup.json') { if (-not (Test-Path "$dir\$f")) { throw "missing $f" } }
+          $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.santanarko.demoapp'
+          if ($k.DisplayVersion -ne '1.2.3' -or $k.DisplayName -ne 'Demo App') { throw "registry $($k | Out-String)" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Demo App.lnk")) { throw 'no start menu shortcut' }
+          (Get-Item "$dir\Uninstall Demo App.exe").Length
+          (Get-Item .\DemoApp-Setup-1.2.3.exe).Length
+          # update over the top
+          $p = Start-Process .\DemoApp-Setup-1.2.3.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "reinstall exit $($p.ExitCode)" }
+          # remove
+          $p = Start-Process "$dir\Uninstall Demo App.exe" -ArgumentList '--uninstall','/S' -Wait -PassThru
+          Start-Sleep 8
+          if (Test-Path "$dir\DemoApp.exe") { throw 'app not removed' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.santanarko.demoapp') { throw 'registry not removed' }
+          if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Demo App.lnk") { throw 'shortcut not removed' }
+          "ALL GOOD"
+      - uses: actions/upload-artifact@v4
+        with: { name: demo-setup, path: DemoApp-Setup-1.2.3.exe }

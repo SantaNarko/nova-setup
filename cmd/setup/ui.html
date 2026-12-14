@@ -1,0 +1,238 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+:root{--a:#7c5cff;--b:#ff4f8b;--bg:#0e0f14;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.1);--text:#f4f3fa;--muted:#a3a1b5}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.bg{position:fixed;inset:-20%;z-index:0;filter:blur(60px);opacity:.55;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;animation:drift 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:55%;height:60%;left:-5%;top:-10%;background:var(--a)}
+.bg i:nth-child(2){width:45%;height:55%;right:-8%;bottom:-15%;background:var(--b);animation-delay:-6s}
+.bg i:nth-child(3){width:30%;height:35%;left:40%;top:45%;background:var(--a);opacity:.5;animation-delay:-12s}
+@keyframes drift{to{transform:translate(6%,4%) scale(1.08)}}
+.grain{position:fixed;inset:0;z-index:0;opacity:.06;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.screen{position:absolute;inset:0;z-index:1;display:flex;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease}
+.screen.on{opacity:1;pointer-events:auto;transform:none}
+/* welcome */
+#welcome{padding:44px 48px 28px;gap:40px;align-items:center}
+.hero{flex:0 0 190px;display:flex;justify-content:center}
+.icon{width:150px;height:150px;border-radius:36px;position:relative;animation:float 5s ease-in-out infinite}
+.icon img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+.icon .glow{position:absolute;inset:12%;border-radius:40%;background:linear-gradient(135deg,var(--a),var(--b));filter:blur(38px);opacity:.75;z-index:-1}
+.icon .letter{width:100%;height:100%;border-radius:36px;display:grid;place-items:center;font-size:72px;font-weight:800;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 18px 40px rgba(0,0,0,.4)}
+@keyframes float{50%{transform:translateY(-8px)}}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;justify-content:center}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:40px;font-weight:800;letter-spacing:-.02em;margin:4px 0 6px;line-height:1.1}
+.ver{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:#d9d7ea;margin-left:8px;vertical-align:middle}
+.desc{color:#cfcde0;font-size:15px;margin-bottom:22px;max-width:440px}
+.opts{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:20px;backdrop-filter:blur(12px)}
+.path{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.path span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e6e4f2;direction:rtl;text-align:left}
+.link{color:#fff;font-weight:600;font-size:12.5px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.08)}
+.link:hover{background:rgba(255,255,255,.16)}
+.checks{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:#dedcec;cursor:pointer}
+.chk input{display:none}
+.chk b{width:18px;height:18px;border-radius:6px;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;transition:.15s}
+.chk input:checked+b{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent}
+.chk input:checked+b::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.row{display:flex;align-items:center;gap:12px}
+.btn{position:relative;overflow:hidden;padding:13px 30px;border-radius:14px;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 10px 30px -8px var(--a);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 14px 34px -8px var(--a)}
+.btn:active{transform:translateY(1px)}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.5s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.btn.ghost{background:rgba(255,255,255,.08);box-shadow:none}
+.btn.ghost::after{display:none}
+.btn.danger{background:linear-gradient(135deg,#ff4f6d,#ff8a3d);box-shadow:0 10px 30px -8px #ff4f6d}
+.foot{position:absolute;left:48px;right:48px;bottom:16px;display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.foot button{color:var(--muted);font-size:11.5px;text-decoration:underline;text-underline-offset:2px}
+.foot button:hover{color:#fff}
+/* progress / done */
+.center{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.ringbox{position:relative;width:190px;height:190px;margin-bottom:22px}
+.ringbox>svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ringbox .mini{position:absolute;inset:34px;border-radius:30px;overflow:hidden;display:grid;place-items:center}
+.ringbox .mini img{width:100%;height:100%;object-fit:contain}
+.ringbox .mini .letter{font-size:56px;border-radius:28px}
+.pct{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:34px;font-weight:800;letter-spacing:-.02em}
+.status{color:var(--muted);margin-top:4px;min-height:20px}
+.bar{width:300px;height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:18px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .25s}
+.check{position:absolute;right:20px;bottom:20px;width:46px;height:46px;border-radius:50%;background:#34c759;display:grid;place-items:center;box-shadow:0 8px 24px rgba(52,199,89,.5);transform:scale(0);transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+.check svg{width:24px;height:24px}
+.done .check{transform:scale(1)}
+h2{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.sub{color:#cfcde0;margin-bottom:24px;max-width:460px}
+.err{color:#ff8a9a;margin:8px 0 20px;max-width:520px;-webkit-user-select:text;user-select:text}
+/* license */
+.modal{position:fixed;inset:0;z-index:5;background:rgba(5,5,10,.6);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}
+.sheet{width:620px;max-height:420px;background:#15161e;border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sheet pre{flex:1;overflow:auto;white-space:pre-wrap;font:12.5px/1.5 Consolas,monospace;color:#cfcde0;background:rgba(255,255,255,.04);border-radius:10px;padding:14px;-webkit-user-select:text;user-select:text}
+.spark{position:fixed;pointer-events:none;z-index:4;width:8px;height:8px;border-radius:2px}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:8px}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div><div class="grain"></div>
+
+<section class="screen" id="welcome">
+  <div class="hero"><div class="icon" id="bigIcon"></div></div>
+  <div class="info">
+    <div class="kicker" id="kicker"></div>
+    <h1><span id="name"></span><span class="ver" id="ver"></span></h1>
+    <p class="desc" id="desc"></p>
+    <div class="opts" id="opts">
+      <div class="path"><span id="dir"></span><button class="link" id="browse"></button></div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="desktop" checked><b></b><span id="tDesktop"></span></label>
+        <label class="chk"><input type="checkbox" id="launch" checked><b></b><span id="tLaunch"></span></label>
+        <label class="chk" id="dataBox" style="display:none"><input type="checkbox" id="wipe"><b></b><span id="tWipe"></span></label>
+      </div>
+    </div>
+    <div class="row"><button class="btn" id="go"></button><button class="btn ghost" id="cancel"></button></div>
+  </div>
+  <div class="foot"><span id="pub"></span><span><button id="licBtn"></button> <button id="urlBtn"></button></span></div>
+</section>
+
+<section class="screen center" id="working">
+  <div class="ringbox">
+    <svg viewBox="0 0 190 190"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="var(--a)"/><stop offset="1" stop-color="var(--b)"/></linearGradient></defs>
+      <circle cx="95" cy="95" r="86" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/>
+      <circle id="arc" cx="95" cy="95" r="86" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="540.35" stroke-dashoffset="540.35" style="transition:stroke-dashoffset .3s"/></svg>
+    <div class="mini" id="miniIcon"></div>
+    <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  </div>
+  <div id="workText"><div class="pct" id="pct">0%</div><div class="status" id="status"></div></div>
+  <div id="doneText" style="display:none"><h2 id="doneTitle"></h2><p class="sub" id="doneSub"></p><div class="row" style="justify-content:center"><button class="btn" id="openBtn"></button><button class="btn ghost" id="closeBtn"></button></div></div>
+  <div id="errText" style="display:none"><h2 id="errTitle"></h2><p class="err" id="errMsg"></p><div class="row" style="justify-content:center"><button class="btn" id="retry"></button><button class="btn ghost" id="closeBtn2"></button></div></div>
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+</section>
+
+<div class="modal" id="lic"><div class="sheet"><h3 id="licTitle" style="font-size:18px"></h3><pre id="licText"></pre><div class="row" style="justify-content:flex-end"><button class="btn" id="licOk">OK</button></div></div></div>
+
+<script>
+const BOOT = /*BOOT*/null || {cfg:{name:'Recall',version:'1.0.2',exe:'Recall.exe',publisher:'Vakaris Jonas Jankauskas',description:'Study helper with spaced repetition.',accent:'#7c5cff',accent2:'#ff4f8b',license:'MIT License'},lang:'lt',state:{mode:'install',dir:'C:\\Users\\vakar\\AppData\\Local\\Programs\\Recall'}};
+const C = BOOT.cfg, S = BOOT.state, LT = BOOT.lang === 'lt';
+const t = (lt, en) => LT ? lt : en;
+const $ = (id) => document.getElementById(id);
+const send = (o) => window.chrome && chrome.webview ? chrome.webview.postMessage(JSON.stringify(o)) : console.log(o);
+document.documentElement.style.setProperty('--a', C.accent || '#7c5cff');
+document.documentElement.style.setProperty('--b', C.accent2 || C.accent || '#ff4f8b');
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('keydown', (e) => { if (e.ctrlKey && 'rpfu+-='.includes(e.key)) e.preventDefault(); if (e.key === 'F5') e.preventDefault(); });
+
+function iconHTML() { return C.icon ? `<img src="${C.icon}" alt="">` : `<div class="letter">${(C.name || '?')[0]}</div>`; }
+$('bigIcon').innerHTML = iconHTML() + '<div class="glow"></div>';
+$('miniIcon').innerHTML = iconHTML();
+$('name').textContent = C.name;
+$('ver').textContent = 'v' + (C.version || '');
+$('desc').textContent = (LT && C.descriptionLt) || C.description || '';
+$('pub').textContent = '© ' + (C.publisher || '');
+$('licBtn').textContent = t('Licencija', 'License');
+$('licBtn').style.display = C.license ? '' : 'none';
+$('urlBtn').textContent = C.url ? t('Svetainė', 'Website') : '';
+$('urlBtn').onclick = () => send({ cmd: 'url' });
+$('licTitle').textContent = t('Licencija', 'License');
+$('licText').textContent = (C.license || '').replace(/\r/g, '').replace(/([^\n])\n(?!\n)/g, '$1 ');
+$('licBtn').onclick = () => $('lic').classList.add('on');
+$('licOk').onclick = () => $('lic').classList.remove('on');
+$('browse').textContent = t('Keisti…', 'Change…');
+$('tDesktop').textContent = t('Nuoroda darbalaukyje', 'Desktop shortcut');
+$('tLaunch').textContent = t('Atidaryti įdiegus', 'Open when done');
+$('tWipe').textContent = t('Taip pat ištrinti nustatymus ir duomenis', 'Also delete settings and data');
+$('cancel').textContent = t('Atšaukti', 'Cancel');
+$('closeBtn').textContent = $('closeBtn2').textContent = t('Uždaryti', 'Close');
+$('retry').textContent = t('Bandyti dar kartą', 'Try again');
+
+let dir = S.dir || '';
+function setDirText() { $('dir').textContent = '\u200e' + dir; $('dir').title = dir; }
+setDirText();
+
+const uninstall = S.mode === 'uninstall';
+if (uninstall) {
+  $('kicker').textContent = t('Pašalinimas', 'Uninstall');
+  $('desc').textContent = t(`${C.name} bus pašalinta iš šio kompiuterio.`, `${C.name} will be removed from this computer.`);
+  $('browse').style.display = 'none';
+  $('desktop').parentElement.style.display = 'none';
+  $('launch').parentElement.style.display = 'none';
+  if (S.hasData) $('dataBox').style.display = '';
+  else $('opts').querySelector('.checks').style.display = 'none';
+  $('go').textContent = t('Pašalinti', 'Remove');
+  $('go').classList.add('danger');
+  $('bigIcon').style.filter = 'saturate(.6)';
+} else {
+  $('kicker').textContent = S.existing ? t('Atnaujinimas', 'Update') : t('Diegimas', 'Install');
+  $('go').textContent = S.existing ? t('Atnaujinti', 'Update') : t('Įdiegti', 'Install');
+}
+$('browse').onclick = () => send({ cmd: 'browse' });
+$('cancel').onclick = () => send({ cmd: 'close' });
+$('closeBtn').onclick = $('closeBtn2').onclick = () => send({ cmd: 'close' });
+$('openBtn').textContent = t('Atidaryti ', 'Open ') + C.name;
+$('openBtn').onclick = () => send({ cmd: 'open' });
+
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); }
+function start() {
+  show('working');
+  $('workText').style.display = ''; $('doneText').style.display = 'none'; $('errText').style.display = 'none'; $('bar').style.display = '';
+  document.querySelector('.ringbox').classList.remove('done');
+  ui.progress(t('Ruošiamasi…', 'Getting ready…'), 0);
+  if (uninstall) send({ cmd: 'uninstall', keepData: !$('wipe').checked });
+  else send({ cmd: 'install', dir, desktop: $('desktop').checked, launch: false });
+}
+$('go').onclick = start;
+$('retry').onclick = start;
+
+window.ui = {
+  setDir(d) { dir = d; setDirText(); },
+  progress(text, f) {
+    const p = Math.max(0, Math.min(1, f));
+    $('pct').textContent = Math.round(p * 100) + '%';
+    $('status').textContent = text;
+    $('arc').style.strokeDashoffset = 540.35 * (1 - p);
+    $('barFill').style.width = p * 100 + '%';
+  },
+  done() {
+    ui.progress('', 1);
+    setTimeout(() => {
+      document.querySelector('.ringbox').classList.add('done');
+      $('workText').style.display = 'none'; $('bar').style.display = 'none'; $('doneText').style.display = '';
+      if (uninstall) {
+        $('doneTitle').textContent = t(`${C.name} pašalinta`, `${C.name} was removed`);
+        $('doneSub').textContent = t('Ačiū, kad naudojai!', 'Thank you for using it!');
+        $('openBtn').style.display = 'none';
+      } else {
+        $('doneTitle').textContent = t(`${C.name} paruošta!`, `${C.name} is ready!`);
+        $('doneSub').textContent = t('Programą rasi meniu Start' + ($('desktop').checked ? ' ir darbalaukyje.' : '.'), 'You will find it in the Start menu' + ($('desktop').checked ? ' and on the desktop.' : '.'));
+        burst();
+        if ($('launch').checked) setTimeout(() => send({ cmd: 'open' }), 900);
+      }
+    }, 350);
+  },
+  failed(msg) {
+    $('workText').style.display = 'none'; $('bar').style.display = 'none'; $('errText').style.display = '';
+    $('errTitle').textContent = t('Nepavyko', 'Something went wrong');
+    $('errMsg').textContent = msg + (LT ? '\n\nUždaryk ' + C.name + ', jei ji atidaryta, ir bandyk dar kartą.' : '\n\nClose ' + C.name + ' if it is open and try again.');
+  },
+};
+
+function burst() {
+  const r = document.querySelector('.ringbox').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const cols = [C.accent, C.accent2, '#34c759', '#ffd166', '#ffffff'];
+  for (let i = 0; i < 46; i++) {
+    const s = document.createElement('i'); s.className = 'spark'; s.style.background = cols[i % cols.length];
+    s.style.left = cx + 'px'; s.style.top = cy + 'px'; document.body.appendChild(s);
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 180;
+    s.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 60}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 600, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+    setTimeout(() => s.remove(), 1800);
+  }
+}
+show('welcome');
+</script>
+</body>
+</html>

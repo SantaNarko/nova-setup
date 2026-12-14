@@ -1,0 +1,66 @@
+name: Nova Setup
+description: Make a modern Windows installer (Nova Setup) from a folder with your app.
+branding:
+  icon: package
+  color: purple
+inputs:
+  name:        { description: "App name, e.g. Recall", required: true }
+  version:     { description: "Version, e.g. 1.0.2 (a leading v is removed)", required: true }
+  dir:         { description: "Folder with the app's files (relative to the repository)", required: true }
+  exe:         { description: "Main program inside the folder, e.g. Recall.exe", required: true }
+  out:         { description: "Installer file to write, e.g. Recall-Setup-1.0.2.exe", required: true }
+  icon:        { description: "PNG icon (256 px or bigger)", required: false, default: "" }
+  id:          { description: "Unique id, e.g. com.santanarko.recall", required: false, default: "" }
+  accent:      { description: "Main colour", required: false, default: "#7c5cff" }
+  accent2:     { description: "Second colour of the gradient", required: false, default: "" }
+  description: { description: "One sentence about the app (English)", required: false, default: "" }
+  description-lt: { description: "One sentence about the app (Lithuanian)", required: false, default: "" }
+  url:         { description: "Web page of the app", required: false, default: "" }
+  license:     { description: "License file shown in the installer", required: false, default: "LICENSE" }
+  data:        { description: "Settings folders, separated by ;  e.g. %APPDATA%\\Recall", required: false, default: "" }
+  old-names:   { description: "Names of earlier installs to replace, separated by ;", required: false, default: "" }
+  publisher:   { description: "Publisher shown in Windows", required: false, default: "Vakaris Jonas Jankauskas" }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version: '1.24'
+        cache: false
+    - name: Build the installer
+      shell: bash
+      env:
+        I_NAME: ${{ inputs.name }}
+        I_VERSION: ${{ inputs.version }}
+        I_DIR: ${{ inputs.dir }}
+        I_EXE: ${{ inputs.exe }}
+        I_OUT: ${{ inputs.out }}
+        I_ICON: ${{ inputs.icon }}
+        I_ID: ${{ inputs.id }}
+        I_ACCENT: ${{ inputs.accent }}
+        I_ACCENT2: ${{ inputs.accent2 }}
+        I_DESC: ${{ inputs.description }}
+        I_DESC_LT: ${{ inputs.description-lt }}
+        I_URL: ${{ inputs.url }}
+        I_LICENSE: ${{ inputs.license }}
+        I_DATA: ${{ inputs.data }}
+        I_OLD: ${{ inputs.old-names }}
+        I_PUB: ${{ inputs.publisher }}
+      run: |
+        set -e
+        ws="$GITHUB_WORKSPACE"
+        abs() { case "$1" in /*|?:*) echo "$1";; "") echo "";; *) echo "$ws/$1";; esac; }
+        V="${I_VERSION#v}"
+        ICON="$(abs "$I_ICON")"; LIC="$(abs "$I_LICENSE")"
+        [ -f "$LIC" ] || LIC=""
+        cd "$GITHUB_ACTION_PATH"
+        if [ -n "$ICON" ]; then
+          go run ./cmd/winres -icon "$ICON" -name "$I_NAME Setup" -desc "$I_NAME installer" -version "$V" -publisher "$I_PUB" -file "$(basename "$I_OUT")" -out cmd/setup/rsrc_windows_amd64.syso
+        else
+          go run ./cmd/winres -name "$I_NAME Setup" -desc "$I_NAME installer" -version "$V" -publisher "$I_PUB" -file "$(basename "$I_OUT")" -out cmd/setup/rsrc_windows_amd64.syso
+        fi
+        GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o "$RUNNER_TEMP/novasetup-stub.exe" ./cmd/setup
+        rm -f cmd/setup/rsrc_windows_amd64.syso
+        go run ./cmd/pack -stub "$RUNNER_TEMP/novasetup-stub.exe" -dir "$(abs "$I_DIR")" -out "$(abs "$I_OUT")" \
+          -name "$I_NAME" -version "$V" -exe "$I_EXE" -icon "$ICON" -id "$I_ID" -accent "$I_ACCENT" -accent2 "$I_ACCENT2" \
+          -desc "$I_DESC" -desc-lt "$I_DESC_LT" -url "$I_URL" -license "$LIC" -data "$I_DATA" -old "$I_OLD" -publisher "$I_PUB"
