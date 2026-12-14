@@ -18,6 +18,7 @@ inputs:
   url:         { description: "Web page of the app", required: false, default: "" }
   license:     { description: "License file shown in the installer", required: false, default: "LICENSE" }
   data:        { description: "Settings folders, separated by ;  e.g. %APPDATA%\\Recall", required: false, default: "" }
+  file-types:  { description: "Documents the app opens, e.g. .cadenza=Cadenza Song (separate several with ;)", required: false, default: "" }
   old-names:   { description: "Names of earlier installs to replace, separated by ;", required: false, default: "" }
   publisher:   { description: "Publisher shown in Windows", required: false, default: "Vakaris Jonas Jankauskas" }
 runs:
@@ -45,6 +46,7 @@ runs:
         I_LICENSE: ${{ inputs.license }}
         I_DATA: ${{ inputs.data }}
         I_OLD: ${{ inputs.old-names }}
+        I_TYPES: ${{ inputs.file-types }}
         I_PUB: ${{ inputs.publisher }}
       run: |
         set -e
@@ -63,4 +65,4 @@ runs:
         rm -f cmd/setup/rsrc_windows_amd64.syso
         go run ./cmd/pack -stub "$RUNNER_TEMP/novasetup-stub.exe" -dir "$(abs "$I_DIR")" -out "$(abs "$I_OUT")" \
           -name "$I_NAME" -version "$V" -exe "$I_EXE" -icon "$ICON" -id "$I_ID" -accent "$I_ACCENT" -accent2 "$I_ACCENT2" \
-          -desc "$I_DESC" -desc-lt "$I_DESC_LT" -url "$I_URL" -license "$LIC" -data "$I_DATA" -old "$I_OLD" -publisher "$I_PUB"
+          -desc "$I_DESC" -desc-lt "$I_DESC_LT" -url "$I_URL" -license "$LIC" -data "$I_DATA" -old "$I_OLD" -types "$I_TYPES" -publisher "$I_PUB"

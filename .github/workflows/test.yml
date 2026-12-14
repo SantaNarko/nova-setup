@@ -31,6 +31,7 @@ jobs:
           icon: testdata/icon.png
           id: com.santanarko.demoapp
           data: "%APPDATA%\\Demo App"
+          file-types: ".novademo=Demo Document"
       - name: Install quietly, check, remove
         shell: pwsh
         run: |
@@ -41,6 +42,8 @@ jobs:
           $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.santanarko.demoapp'
           if ($k.DisplayVersion -ne '1.2.3' -or $k.DisplayName -ne 'Demo App') { throw "registry $($k | Out-String)" }
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Demo App.lnk")) { throw 'no start menu shortcut' }
+          $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\com.santanarko.demoapp.file1\shell\open\command').'(default)'
+          if ($cmd -notlike '*DemoApp.exe*%1*') { throw "file type: $cmd" }
           (Get-Item "$dir\Uninstall Demo App.exe").Length
           (Get-Item .\DemoApp-Setup-1.2.3.exe).Length
           # update over the top
@@ -51,6 +54,7 @@ jobs:
           Start-Sleep 8
           if (Test-Path "$dir\DemoApp.exe") { throw 'app not removed' }
           if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.santanarko.demoapp') { throw 'registry not removed' }
+          if (Test-Path 'HKCU:\Software\Classes\com.santanarko.demoapp.file1') { throw 'file type not removed' }
           if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Demo App.lnk") { throw 'shortcut not removed' }
           "ALL GOOD"
       - uses: actions/upload-artifact@v4

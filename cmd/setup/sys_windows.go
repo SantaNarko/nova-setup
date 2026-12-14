@@ -212,3 +212,52 @@ func removeLater(file string) {
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000 | 0x00000008, CmdLine: `/c "` + line + `"`}
 	_ = c.Start()
 }
+
+// file types: HKCU\Software\Classes\<ext> -> <ID>.<n>, with an open command
+func progID(cfg kit.Config, i int) string { return fmt.Sprintf("%s.file%d", cfg.ID, i+1) }
+
+func registerTypes(cfg kit.Config, dir string) {
+	if len(cfg.FileTypes) == 0 {
+		return
+	}
+	exe := filepath.Join(dir, cfg.Exe)
+	for i, t := range cfg.FileTypes {
+		id := progID(cfg, i)
+		if k, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Classes\`+t.Ext, registry.ALL_ACCESS); err == nil {
+			_ = k.SetStringValue("", id)
+			k.Close()
+		}
+		if k, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Classes\`+id, registry.ALL_ACCESS); err == nil {
+			_ = k.SetStringValue("", t.Name)
+			k.Close()
+		}
+		if k, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Classes\`+id+`\DefaultIcon`, registry.ALL_ACCESS); err == nil {
+			_ = k.SetStringValue("", exe+",0")
+			k.Close()
+		}
+		if k, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Classes\`+id+`\shell\open\command`, registry.ALL_ACCESS); err == nil {
+			_ = k.SetStringValue("", `"`+exe+`" "%1"`)
+			k.Close()
+		}
+	}
+	pSHChangeNotify.Call(0x08000000, 0, 0, 0)
+}
+
+func unregisterTypes(cfg kit.Config) {
+	if len(cfg.FileTypes) == 0 {
+		return
+	}
+	for i, t := range cfg.FileTypes {
+		id := progID(cfg, i)
+		for _, sub := range []string{`\shell\open\command`, `\shell\open`, `\shell`, `\DefaultIcon`, ``} {
+			_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Classes\`+id+sub)
+		}
+		if k, err := registry.OpenKey(registry.CURRENT_USER, `Software\Classes\`+t.Ext, registry.ALL_ACCESS); err == nil {
+			if v, _, _ := k.GetStringValue(""); v == id {
+				_ = k.DeleteValue("")
+			}
+			k.Close()
+		}
+	}
+	pSHChangeNotify.Call(0x08000000, 0, 0, 0)
+}

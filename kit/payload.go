@@ -4,6 +4,7 @@ package kit
 
 import (
 	"archive/zip"
+	"compress/flate"
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
@@ -32,8 +33,15 @@ type Config struct {
 	License       string   `json:"license,omitempty"` // license text
 	DataDirs      []string `json:"dataDirs,omitempty"` // settings folders, e.g. "%APPDATA%\\Recall" (removed only if the user asks)
 	OldNames      []string `json:"oldNames,omitempty"` // names of earlier installers to replace
+	FileTypes     []FileType `json:"fileTypes,omitempty"` // documents the app opens, e.g. .cadenza
 	Size          int64    `json:"size"`               // unpacked size in bytes
 	Files         int      `json:"files"`
+}
+
+// FileType is a document type the app opens when double-clicked.
+type FileType struct {
+	Ext  string `json:"ext"`  // ".cadenza"
+	Name string `json:"name"` // "Cadenza Song"
 }
 
 // The installer ends with: [setup program][zip][config json][footer].
@@ -201,6 +209,7 @@ func Build(stubPath, dir string, cfg Config, out string) error {
 	}
 	var zbuf bytes.Buffer
 	zw := zip.NewWriter(&zbuf)
+	zw.RegisterCompressor(zip.Deflate, func(w io.Writer) (io.WriteCloser, error) { return flate.NewWriter(w, flate.BestCompression) })
 	cfg.Size, cfg.Files = 0, 0
 	err = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {

@@ -24,6 +24,7 @@ func main() {
 	license := flag.String("license", "", "license file shown in the installer")
 	data := flag.String("data", "", "settings folders, separated by ;  e.g. %APPDATA%\\Recall")
 	old := flag.String("old", "", "names of earlier installs to replace, separated by ;")
+	types := flag.String("types", "", "document types the app opens: .ext=Name;.ext2=Name2")
 	flag.StringVar(&c.ID, "id", "", "unique id, e.g. com.santanarko.recall")
 	flag.StringVar(&c.Name, "name", "", "app name")
 	flag.StringVar(&c.Version, "version", "", "version")
@@ -59,6 +60,16 @@ func main() {
 	for _, s := range strings.Split(*data, ";") {
 		if s = strings.TrimSpace(s); s != "" {
 			c.DataDirs = append(c.DataDirs, s)
+		}
+	}
+	for _, s := range strings.Split(*types, ";") {
+		if s = strings.TrimSpace(s); s != "" {
+			ext, name, _ := strings.Cut(s, "=")
+			ext = strings.TrimSpace(ext)
+			if !strings.HasPrefix(ext, ".") {
+				ext = "." + ext
+			}
+			c.FileTypes = append(c.FileTypes, kit.FileType{Ext: ext, Name: strings.TrimSpace(name)})
 		}
 	}
 	for _, s := range strings.Split(*old, ";") {

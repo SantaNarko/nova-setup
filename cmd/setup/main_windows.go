@@ -61,6 +61,7 @@ var (
 	pGetUserDefaultUILang = kernel32.NewProc("GetUserDefaultUILanguage")
 	pShellExecuteW        = shell32.NewProc("ShellExecuteW")
 	pSHBrowseForFolderW   = shell32.NewProc("SHBrowseForFolderW")
+	pSHChangeNotify       = shell32.NewProc("SHChangeNotify")
 	pSHGetPathFromIDListW = shell32.NewProc("SHGetPathFromIDListW")
 	pCoTaskMemFree        = ole32.NewProc("CoTaskMemFree")
 	pDwmSetWindowAttr     = dwmapi.NewProc("DwmSetWindowAttribute")
@@ -241,6 +242,7 @@ func doInstall(dir string, desktop, quiet bool, report step) (err error) {
 	if err := register(cfg, dir); err != nil {
 		return err
 	}
+	registerTypes(cfg, dir)
 	report(L("Baigta", "Done"), 1)
 	return nil
 }
@@ -300,6 +302,7 @@ func doUninstall(removeData bool, report step) error {
 	_ = os.Remove(startMenuLink(cfg))
 	_ = os.Remove(desktopLink(cfg))
 	_ = registry.DeleteKey(registry.CURRENT_USER, uninstallKey+`\`+cfg.ID)
+	unregisterTypes(cfg)
 	var lastErr error
 	for i := 0; i < 5; i++ {
 		if lastErr = os.RemoveAll(install); lastErr == nil {
