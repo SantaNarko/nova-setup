@@ -19,7 +19,7 @@ import (
 
 // Config describes the app inside an installer.
 type Config struct {
-	ID            string   `json:"id"`        // registry key name, e.g. "com.santanarko.recall"
+	ID            string   `json:"id"`        // registry key name, e.g. "com.vakajank.recall"
 	Name          string   `json:"name"`      // "Recall"
 	Version       string   `json:"version"`   // "1.0.2"
 	Exe           string   `json:"exe"`       // main program inside the folder, e.g. "Recall.exe"

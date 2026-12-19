@@ -22,7 +22,7 @@ What it does on the computer:
 Build your app into a folder first (for example `dist/win-unpacked` from electron-builder `--dir`), then add this step:
 
 ```yaml
-- uses: SantaNarko/nova-setup@main
+- uses: Vakajank-cy/nova-setup@main
   with:
     name: Recall
     version: ${{ inputs.tag }}
@@ -30,12 +30,12 @@ Build your app into a folder first (for example `dist/win-unpacked` from electro
     exe: Recall.exe
     out: Recall-Setup-1.0.2.exe
     icon: assets/icon.png
-    id: com.santanarko.recall
+    id: com.vakajank.recall
     accent: "#7c5cff"
     accent2: "#ff4f8b"
     description: Study helper with flashcards from your notes.
     description-lt: Mokymosi pagalbininkas su kortelėmis iš konspekto.
-    url: https://github.com/SantaNarko/recall
+    url: https://github.com/Vakajank-cy/recall
     data: "%APPDATA%\\Recall"
 ```
 
@@ -54,7 +54,7 @@ go run ./cmd/pack -stub stub.exe -dir path/to/app -name Recall -version 1.0.2 -e
 Windows warns about unsigned programs ("Windows protected your PC", "Unknown publisher"). The `sign` action signs installers with [SignPath](https://signpath.io). It only runs once you have set up a SignPath project:
 
 ```yaml
-- uses: SantaNarko/nova-setup/sign@main
+- uses: Vakajank-cy/nova-setup/sign@main
   if: vars.SIGNPATH_ORGANIZATION_ID != ''
   with:
     files: dist/*.exe

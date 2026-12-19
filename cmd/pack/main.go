@@ -25,7 +25,7 @@ func main() {
 	data := flag.String("data", "", "settings folders, separated by ;  e.g. %APPDATA%\\Recall")
 	old := flag.String("old", "", "names of earlier installs to replace, separated by ;")
 	types := flag.String("types", "", "document types the app opens: .ext=Name;.ext2=Name2")
-	flag.StringVar(&c.ID, "id", "", "unique id, e.g. com.santanarko.recall")
+	flag.StringVar(&c.ID, "id", "", "unique id, e.g. com.vakajank.recall")
 	flag.StringVar(&c.Name, "name", "", "app name")
 	flag.StringVar(&c.Version, "version", "", "version")
 	flag.StringVar(&c.Exe, "exe", "", "main program in the folder")

@@ -10,7 +10,7 @@ inputs:
   exe:         { description: "Main program inside the folder, e.g. Recall.exe", required: true }
   out:         { description: "Installer file to write, e.g. Recall-Setup-1.0.2.exe", required: true }
   icon:        { description: "PNG icon (256 px or bigger)", required: false, default: "" }
-  id:          { description: "Unique id, e.g. com.santanarko.recall", required: false, default: "" }
+  id:          { description: "Unique id, e.g. com.vakajank.recall", required: false, default: "" }
   accent:      { description: "Main colour", required: false, default: "#7c5cff" }
   accent2:     { description: "Second colour of the gradient", required: false, default: "" }
   description: { description: "One sentence about the app (English)", required: false, default: "" }
